@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Market: Spot the Shift</title>
+<style>
+  :root{
+    --ink:#fff7e8; --dim:#cdbfe8; --bg:#17102e; --bg2:#241647;
+    --panel:#2c1c55; --line:#5a4396; --gold:#ffc94d; --coral:#ff6b6b;
+    --teal:#2ee6c8; --btn:#3a2570; --btn2:#4a3090;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif; color:var(--ink);
+    background:radial-gradient(1200px 700px at 50% -10%, #3d2678 0%, var(--bg2) 45%, var(--bg) 100%);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    padding:14px 18px 10px; overflow-x:hidden;
+  }
+  header{width:100%; max-width:1560px; display:flex; align-items:center; gap:18px; flex-wrap:wrap}
+  .title{font-size:30px; font-weight:800; letter-spacing:.4px; white-space:nowrap}
+  .title .amp{color:var(--gold)}
+  .subtitle{font-size:13px; color:var(--dim); margin-top:2px; letter-spacing:.6px; text-transform:uppercase}
+  .counter{
+    margin-left:auto; text-align:center; background:linear-gradient(180deg,#432b86,#2e1c5e);
+    border:2px solid var(--gold); border-radius:16px; padding:6px 26px 8px;
+    box-shadow:0 6px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .counter .big{font-size:34px; font-weight:900; line-height:1.05; white-space:nowrap}
+  .counter .big b{color:var(--gold)}
+  .counter .pips{display:flex; gap:6px; justify-content:center; margin-top:5px}
+  .pip{width:16px; height:16px; border-radius:50%; border:2px solid var(--dim); background:transparent}
+  .pip.on{background:var(--teal); border-color:var(--teal); box-shadow:0 0 10px var(--teal)}
+  .stats{display:flex; gap:10px}
+  .stat{background:rgba(20,12,45,.65); border:1px solid var(--line); border-radius:12px; padding:6px 14px; text-align:center; min-width:86px}
+  .stat .k{font-size:11px; letter-spacing:1.6px; color:var(--dim); text-transform:uppercase}
+  .stat .v{font-size:24px; font-weight:800; line-height:1.15}
+  .controls{width:100%; max-width:1560px; display:flex; align-items:center; gap:10px; margin:12px 0 10px; flex-wrap:wrap}
+  .levels{display:flex; gap:8px}
+  button{
+    font:inherit; font-weight:700; color:var(--ink); background:var(--btn);
+    border:2px solid var(--line); border-radius:999px; padding:8px 18px; cursor:pointer;
+    font-size:16px; transition:transform .08s, background .15s, border-color .15s;
+  }
+  button:hover{background:var(--btn2)}
+  button:active{transform:scale(.96)}
+  button:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+  button.level.active{background:var(--gold); color:#3a2400; border-color:#ffe29a}
+  button.primary{background:linear-gradient(180deg,#ff8a5c,#f4536a); border-color:#ffb59a; color:#fff}
+  button.primary:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.45; cursor:default}
+  .spacer{flex:1}
+  .msg{font-size:17px; font-weight:700; color:var(--teal); min-height:22px}
+  .msg.bad{color:var(--coral)}
+  main{width:100%; max-width:1560px; display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  figure{
+    background:var(--panel); border:3px solid var(--line); border-radius:18px; overflow:hidden;
+    box-shadow:0 14px 40px rgba(0,0,0,.5); position:relative;
+  }
+  figcaption{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:7px 16px; font-size:15px; font-weight:800; letter-spacing:1.4px; text-transform:uppercase;
+    background:linear-gradient(180deg,#37206e,#2a1854);
+  }
+  figcaption .scene-name{color:var(--gold); letter-spacing:.4px; text-transform:none; font-size:16px}
+  .stage{position:relative; overflow:hidden; line-height:0; cursor:crosshair; background:#000}
+  .stage svg{width:100%; height:auto; display:block; transition:transform .35s ease}
+  .stage.zoomed svg{transform:scale(1.7)}
+  .stage.shake{animation:shake .32s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}55%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+  .ring{fill:none; stroke:var(--teal); stroke-width:7; filter:drop-shadow(0 0 6px rgba(46,230,200,.9))}
+  .ring-core{fill:none; stroke:#ffffff; stroke-width:2.4; opacity:.95}
+  .ring-pop{transform-origin:center; transform-box:fill-box; animation:pop .38s ease-out}
+  @keyframes pop{0%{transform:scale(1.9); opacity:0}60%{transform:scale(.92); opacity:1}100%{transform:scale(1)}}
+  .hint-ring{fill:none; stroke:var(--gold); stroke-width:8; stroke-dasharray:16 10;
+    filter:drop-shadow(0 0 9px rgba(255,201,77,.95)); animation:pulse .9s ease-in-out -.45s infinite alternate;
+    transform-origin:center; transform-box:fill-box}
+  .hint-core{fill:none; stroke:#ffffff; stroke-width:3; stroke-dasharray:16 10; stroke-dashoffset:13;
+    animation:pulse .9s ease-in-out -.45s infinite alternate;
+    transform-origin:center; transform-box:fill-box}
+  @keyframes pulse{from{transform:scale(.94); opacity:.85}to{transform:scale(1.14); opacity:1}}
+  .reticle{fill:none; stroke:#fff; stroke-width:3; filter:drop-shadow(0 0 5px #000)}
+  .reticle-dot{fill:var(--coral)}
+  footer{width:100%; max-width:1560px; margin-top:10px; display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    color:var(--dim); font-size:14.5px}
+  footer b{color:var(--ink)}
+  .overlay{
+    position:fixed; inset:0; background:rgba(12,7,30,.62); display:none;
+    align-items:center; justify-content:center; z-index:10; backdrop-filter:blur(2px);
+  }
+  .overlay.show{display:flex}
+  .card{
+    background:linear-gradient(180deg,#3d2678,#28185a); border:3px solid var(--gold); border-radius:24px;
+    padding:34px 52px; text-align:center; box-shadow:0 24px 70px rgba(0,0,0,.65); max-width:560px;
+    animation:cardin .4s ease-out;
+  }
+  @keyframes cardin{from{transform:translateY(26px) scale(.96); opacity:0}to{transform:none; opacity:1}}
+  .card .stars{font-size:34px; letter-spacing:8px; color:var(--gold)}
+  .card h2{font-size:42px; margin:6px 0 4px}
+  .card p{font-size:19px; color:var(--dim); line-height:1.5}
+  .card p b{color:var(--ink)}
+  .card .row{display:flex; gap:12px; justify-content:center; margin-top:20px}
+  .card button{font-size:18px; padding:11px 26px}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr}
+    .title{font-size:23px} .counter .big{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="title">Lantern Market <span class="amp">: Spot the Shift</span></div>
+    <div class="subtitle">Two pictures. Seven quiet changes.</div>
+  </div>
+  <div class="counter" aria-live="polite">
+    <div class="big" id="counter">Found <b>0</b> of 7 &middot; <b>7</b> to go</div>
+    <div class="pips" id="pips"></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="k">Time</div><div class="v" id="time">0:00</div></div>
+    <div class="stat"><div class="k">Misses</div><div class="v" id="misses">0</div></div>
+    <div class="stat"><div class="k">Hints</div><div class="v" id="hints">3</div></div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="levels" id="levels" role="group" aria-label="Choose a scene"></div>
+  <div class="spacer"></div>
+  <div class="msg" id="msg">Click a difference on either picture.</div>
+  <div class="spacer"></div>
+  <button id="hintBtn" class="primary" type="button">Hint (H)</button>
+  <button id="zoomBtn" type="button" aria-pressed="false">Zoom (Z)</button>
+  <button id="soundBtn" type="button" aria-pressed="true">Sound on (M)</button>
+  <button id="restartBtn" type="button">Restart (R)</button>
+</div>
+
+<main id="board">
+  <figure>
+    <figcaption><span>Picture A</span><span class="scene-name" id="nameA"></span></figcaption>
+    <div class="stage" id="stageA" tabindex="0" role="application" aria-label="First picture. Use arrow keys to move the marker and Enter to guess."></div>
+  </figure>
+  <figure>
+    <figcaption><span>Picture B</span><span class="scene-name" id="nameB"></span></figcaption>
+    <div class="stage" id="stageB" tabindex="0" role="application" aria-label="Second picture. Use arrow keys to move the marker and Enter to guess."></div>
+  </figure>
+</main>
+
+<footer>
+  <div><b>Mouse:</b> click either picture &nbsp; <b>Keys:</b> arrows move the marker, Enter guesses, Tab swaps picture</div>
+  <div><b>H</b> hint &nbsp; <b>Z</b> zoom &nbsp; <b>1 2 3</b> scenes &nbsp; <b>M</b> sound &nbsp; <b>R</b> restart</div>
+</footer>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="stars">&#9733;&#9733;&#9733;</div>
+    <h2>Every shift found</h2>
+    <p id="winText"></p>
+    <div class="row">
+      <button id="againBtn" type="button">Play again</button>
+      <button id="nextBtn" class="primary" type="button">Next scene</button>
+    </div>
+  </div>
+</div>
+
+<script src="src/scenes.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
